@@ -133,7 +133,8 @@ public class ModNetworking {
 			PacketCodec.of(
 					(ShulkerStackStateS2C p, PacketByteBuf buf) -> {
 						buf.writeBoolean(p.enabled());
-						buf.writeBoolean(p.hoppersAllowed());
+						// Reserved wire field; kept so the payload layout stays frozen.
+						buf.writeBoolean(p.reserved());
 					},
 					buf -> new ShulkerStackStateS2C(buf.readBoolean(), buf.readBoolean())
 			);
@@ -441,11 +442,12 @@ public class ModNetworking {
 	}
 
 	/**
-	 * Mirrors the {@code gestorage:stackable_shulkers} and
-	 * {@code gestorage:hopper_stackable_shulkers} game rules to clients, which do not
-	 * receive game rules from the server on Minecraft 1.21.11.
+	 * Mirrors the {@code gestorage:stackable_shulkers} game rule to clients, which do
+	 * not receive game rules from the server on Minecraft 1.21.11. The second boolean
+	 * is a reserved field from the retired hopper rule: it stays in the payload, is
+	 * always sent as {@code false} and is ignored by clients.
 	 */
-	public record ShulkerStackStateS2C(boolean enabled, boolean hoppersAllowed) implements CustomPayload {
+	public record ShulkerStackStateS2C(boolean enabled, boolean reserved) implements CustomPayload {
 		@Override
 		public Id<? extends CustomPayload> getId() {
 			return SHULKER_STACK_STATE;

@@ -31,13 +31,11 @@ import net.minecraft.world.rule.GameRules;
 public class ModGameRules {
 	public static GameRule<Integer> ENDER_CHEST_SIZE;
 	public static GameRule<Boolean> STACKABLE_SHULKERS;
-	public static GameRule<Boolean> HOPPER_STACKABLE_SHULKERS;
 
 	public static void register() {
 		ENDER_CHEST_SIZE = registerIntRule("ender_chest_size",
 				ModConstants.MODE_NORMAL, ModConstants.MODE_EXTRA_LARGE, ModConstants.MODE_NORMAL);
 		STACKABLE_SHULKERS = registerBooleanRule("stackable_shulkers", false);
-		HOPPER_STACKABLE_SHULKERS = registerBooleanRule("hopper_stackable_shulkers", false);
 	}
 
 	/** Registers a boolean rule in the vanilla MISC category. */
@@ -76,9 +74,5 @@ public class ModGameRules {
 
 	public static boolean isStackableShulkers(GameRules gameRules) {
 		return gameRules.getValue(STACKABLE_SHULKERS);
-	}
-
-	public static boolean isHopperStackableShulkers(GameRules gameRules) {
-		return gameRules.getValue(HOPPER_STACKABLE_SHULKERS);
 	}
 }

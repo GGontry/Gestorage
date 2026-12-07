@@ -7,6 +7,8 @@ import java.util.List;
 /** Latest inspector reply and whether the preview key is currently active. */
 public class ClientInspectorState {
 	public static volatile boolean active = false;
+	/** True while the crosshair is on a block or entity; the HUD stays hidden over air. */
+	public static volatile boolean hasTarget = false;
 	/** True while waiting for the first reply of a target with no cached data. */
 	public static volatile boolean loading = false;
 	public static volatile int expectedRequestId = -1;
@@ -26,6 +28,7 @@ public class ClientInspectorState {
 	}
 
 	public static void clear() {
+		hasTarget = false;
 		title = "";
 		stacks = List.of();
 		infoLines = List.of();

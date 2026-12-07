@@ -47,10 +47,13 @@ public final class TreeCapitator {
 		if (!state.isIn(BlockTags.LOGS)) return;
 
 		Set<BlockPos> logs = findConnectedLogs(world, pos, state);
-		// The connected logs must always be felled, even when every nearby leaf
-		// belongs to a neighbouring tree. Returning early here left whole
-		// trees standing in dense forests just because their canopy overlapped.
-		Set<BlockPos> leaves = findNaturalLeaves(world, logs);
+		// Only fell logs that belong to a real tree: at least one non-persistent
+		// leaf must be owned by this log group (its vanilla DISTANCE matches this
+		// group's nearest log). This blocks player-placed logs, including towers
+		// built near a forest, while still allowing natural/bone-meal-grown trees.
+		LeafScan leafScan = findNaturalLeaves(world, logs);
+		if (!leafScan.hasOwnedLeaf()) return;
+		Set<BlockPos> leaves = leafScan.ownedLeaves();
 
 		CarefulBreakManager.suppressBlockEffects = true;
 		try {
@@ -183,7 +186,7 @@ public final class TreeCapitator {
 		return visited;
 	}
 
-	private static Set<BlockPos> findNaturalLeaves(ServerWorld world, Set<BlockPos> logs) {
+	private static LeafScan findNaturalLeaves(ServerWorld world, Set<BlockPos> logs) {
 		// Distance from each candidate leaf to the closest log we are felling.
 		Map<BlockPos, Integer> candidates = new HashMap<>();
 		BooleanProperty persistent = LeavesBlock.PERSISTENT;
@@ -216,9 +219,11 @@ public final class TreeCapitator {
 			leaves.add(candidate.getKey());
 			if (leaves.size() >= MAX_LEAVES) {
 				Gestorage.LOGGER.warn("[TreeCapitator] leaf cap ({}) reached, truncating", MAX_LEAVES);
-				return leaves;
+				return new LeafScan(!leaves.isEmpty(), leaves);
 			}
 		}
-		return leaves;
+		return new LeafScan(!leaves.isEmpty(), leaves);
 	}
+
+	private record LeafScan(boolean hasOwnedLeaf, Set<BlockPos> ownedLeaves) {}
 }

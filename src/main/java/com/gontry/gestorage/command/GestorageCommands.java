@@ -10,6 +10,7 @@ import com.gontry.gestorage.network.ToolWheelSyncS2CPacket;
 import com.gontry.gestorage.toolwheel.ToolWheelLogic;
 import com.gontry.gestorage.toolwheel.ToolWheelState;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -134,23 +135,11 @@ public class GestorageCommands {
 								.executes(context -> listCarefulPermissions(context.getSource())))
 				)
 				.then(CommandManager.literal("shulkerstack")
-						.then(CommandManager.literal("players")
-								.executes(context -> reportPlayersStack(context.getSource()))
-								.then(CommandManager.literal("on")
-										.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
-										.executes(context -> setPlayersStack(context.getSource(), true)))
-								.then(CommandManager.literal("off")
-										.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
-										.executes(context -> setPlayersStack(context.getSource(), false))))
-						.then(CommandManager.literal("hoppers")
-								.executes(context -> reportHoppersStack(context.getSource()))
-								.then(CommandManager.literal("on")
-										.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
-										.executes(context -> setHoppersStack(context.getSource(), true)))
-								.then(CommandManager.literal("off")
-										.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
-										.executes(context -> setHoppersStack(context.getSource(), false))))
 						.executes(context -> reportShulkerStack(context.getSource()))
+						.then(CommandManager.argument("enabled", BoolArgumentType.bool())
+								.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
+								.executes(context -> setShulkerStack(context.getSource(),
+										BoolArgumentType.getBool(context, "enabled"))))
 				)
 				.then(CommandManager.literal("toolslot")
 						.executes(context -> {
@@ -267,93 +256,25 @@ public class GestorageCommands {
 	}
 
 	private static int reportShulkerStack(ServerCommandSource source) {
-		boolean players = ModGameRules.isStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		boolean hoppers = ModGameRules.isHopperStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		source.sendFeedback(() -> Text.literal("[Gestorage] Players: " + state(players)
-				+ " | Hoppers: " + hopperState(players, hoppers)), false);
-		if (!hoppers) {
-			source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers keep empty shulkers at 1. "
-					+ "Use /gestorage shulkerstack hoppers on to let them stack."), false);
-		} else if (!players) {
-			source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers are enabled but inactive while players is OFF. "
-					+ "Use /gestorage shulkerstack players on."), false);
-		}
+		boolean enabled = ModGameRules.isStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
+		source.sendFeedback(() -> Text.literal("[Gestorage] Empty shulker stacking: " + state(enabled)), false);
 		return 1;
 	}
 
-	private static int reportPlayersStack(ServerCommandSource source) {
-		boolean players = ModGameRules.isStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		boolean hoppers = ModGameRules.isHopperStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		source.sendFeedback(() -> Text.literal("[Gestorage] Players can stack empty shulkers: " + state(players)
-				+ " | Hoppers: " + hopperState(players, hoppers)), false);
-		return 1;
-	}
-
-	private static int reportHoppersStack(ServerCommandSource source) {
-		boolean players = ModGameRules.isStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		boolean hoppers = ModGameRules.isHopperStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
-		source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers can stack empty shulkers: " + hopperState(players, hoppers)
-				+ " | Players: " + state(players)), false);
-		if (!hoppers) {
-			source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers keep empty shulkers at 1. "
-					+ "Use /gestorage shulkerstack hoppers on to let them stack."), false);
-		} else if (!players) {
-			source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers are enabled but inactive while players is OFF. "
-					+ "Use /gestorage shulkerstack players on."), false);
-		}
-		return 1;
-	}
-
-	private static int setPlayersStack(ServerCommandSource source, boolean value) {
+	private static int setShulkerStack(ServerCommandSource source, boolean value) {
 		ModGameRules.getGlobalRules(source.getServer()).setValue(ModGameRules.STACKABLE_SHULKERS, value, source.getServer());
-		boolean hoppers = ModGameRules.isHopperStackableShulkers(ModGameRules.getGlobalRules(source.getServer()));
 
 		MutableText confirm = Text.empty();
 		confirm.append(Text.literal("[Gestorage] ").styled(s -> s.withColor(TextColor.fromFormatting(Formatting.GREEN))));
-		confirm.append(Text.literal(value ? "Players can stack empty shulkers" : "Empty shulker stacking disabled for everyone")
-				.styled(s -> s.withColor(TextColor.fromFormatting(Formatting.WHITE))));
 		confirm.append(Text.literal(value
-				? (hoppers ? " (hoppers: ON)" : " (hoppers: OFF)")
-				: " (hopper setting kept, but inactive)")
-				.styled(s -> s.withColor(TextColor.fromFormatting(Formatting.GRAY))));
-		source.sendFeedback(() -> confirm, true);
-
-		if (value && !hoppers) {
-			source.sendFeedback(() -> Text.literal("[Gestorage] Hoppers still keep empty shulkers at 1. "
-					+ "Use /gestorage shulkerstack hoppers on to let them stack."), false);
-		}
-		return 1;
-	}
-
-	private static int setHoppersStack(ServerCommandSource source, boolean value) {
-		var rules = ModGameRules.getGlobalRules(source.getServer());
-		boolean players = ModGameRules.isStackableShulkers(rules);
-		rules.setValue(ModGameRules.HOPPER_STACKABLE_SHULKERS, value, source.getServer());
-
-		MutableText confirm = Text.empty();
-		confirm.append(Text.literal("[Gestorage] ").styled(s -> s.withColor(TextColor.fromFormatting(Formatting.GREEN))));
-		confirm.append(Text.literal(value ? "Hoppers can stack empty shulkers" : "Hoppers keep empty shulkers at 1")
+				? "Empty shulkers now stack everywhere (players and hoppers)"
+				: "Empty shulker stacking disabled")
 				.styled(s -> s.withColor(TextColor.fromFormatting(Formatting.WHITE))));
-		if (value && !players) {
-			// The main rule gates item max counts for everyone; enabling the hopper
-			// rule alone would otherwise silently do nothing.
-			rules.setValue(ModGameRules.STACKABLE_SHULKERS, true, source.getServer());
-			confirm.append(Text.literal(" (players stacking was also enabled, as it is required)")
-					.styled(s -> s.withColor(TextColor.fromFormatting(Formatting.GRAY))));
-		} else {
-			confirm.append(Text.literal(value ? " (players: ON)" : " (only players stack)")
-					.styled(s -> s.withColor(TextColor.fromFormatting(Formatting.GRAY))));
-		}
 		source.sendFeedback(() -> confirm, true);
 		return 1;
 	}
 
 	private static String state(boolean value) {
 		return value ? "ON" : "OFF";
-	}
-
-	private static String hopperState(boolean players, boolean hoppers) {
-		if (!hoppers) return "OFF";
-		return players ? "ON" : "ON (inactive)";
 	}
 }

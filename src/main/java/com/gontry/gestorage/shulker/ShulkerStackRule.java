@@ -21,7 +21,6 @@ import net.minecraft.world.rule.GameRules;
 public final class ShulkerStackRule {
 	private static volatile GameRules serverRules;
 	private static volatile boolean clientMirror;
-	private static volatile boolean clientHoppersMirror;
 
 	private ShulkerStackRule() {}
 
@@ -41,27 +40,12 @@ public final class ShulkerStackRule {
 		return clientMirror;
 	}
 
-	/**
-	 * Whether hoppers may treat empty shulkers as stackable. The client mirror
-	 * matters for GUI prediction: the server and the client must agree on the
-	 * hopper slot limit, or a shift-click shows a stack the server then rejects.
-	 */
-	public static boolean hoppersAllowed() {
-		GameRules rules = serverRules;
-		if (rules != null) {
-			return ModGameRules.isHopperStackableShulkers(rules);
-		}
-		return clientHoppersMirror;
-	}
-
-	public static void setClientMirror(boolean enabled, boolean hoppersAllowed) {
+	public static void setClientMirror(boolean enabled) {
 		clientMirror = enabled;
-		clientHoppersMirror = hoppersAllowed;
 	}
 
 	/** Drops the mirrored state when leaving a world. */
 	public static void resetClientMirror() {
 		clientMirror = false;
-		clientHoppersMirror = false;
 	}
 }

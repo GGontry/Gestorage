@@ -18,7 +18,7 @@ Every assignable key accepts a modifier on its own, not just as a prefix: while 
 |---|---|
 | **Expanded Ender Chest** | Grows the ender chest from 27 to 54 (Large) or 228 (Extra Large) slots, selectable server-wide via a game rule, with per-player overflow persistence and keybind access. |
 | **Shulker Restock** | Auto-refill for inventories: bind a hotbar/inventory slot to a shulker box and it is topped up automatically when it runs low. |
-| **Stackable Shulkers** | Empty shulker boxes stack up to 64 for players; hopper stacking is a separate server-side option (off by default). Controlled with `/gestorage shulkerstack`. |
+| **Stackable Shulkers** | Empty shulker boxes stack up to 64 everywhere (players, hoppers and hopper minecarts) with one server-wide rule. Controlled with `/gestorage shulkerstack true\|false`. |
 | **Storage Overlay** | Informational panel shown next to any open inventory (including the player inventory, crafting table and furnaces): inventory name, item name, stack counts, item counts and free-slot count. |
 | **Inventory Sorting** | Sort button and keybind for containers, shulker boxes, ender chests and the player inventory, with configurable merge, name and direction options. |
 | **Slot Lock** | Hold a key to mark inventory or ender chest slots as locked (red border). Locked slots can be skipped by sorting and protected from drop/use. |
@@ -46,15 +46,14 @@ Every assignable key accepts a modifier on its own, not just as a prefix: while 
 
 ### Stackable Shulkers
 
-- Empty shulker boxes behave like any other item (stack to 64) for players while non-empty ones keep their usual stack limit of 1. Shulkers carrying a loot table (the ones found in structure chests) count as non-empty and never stack, so placing one cannot duplicate its loot.
+- Empty shulker boxes behave like any other item (stack to 64) while non-empty ones keep their usual stack limit of 1. Shulkers carrying a loot table (the ones found in structure chests) count as non-empty and never stack, so placing one cannot duplicate its loot.
 - Modded shulkers that already define a different `MAX_STACK_SIZE` keep that limit instead of being forced to 64.
-- Hoppers keep the vanilla limit of 1 by default. Enable hopper stacking with `/gestorage shulkerstack hoppers on`; it only works while player stacking is also on, so turning hoppers on also enables the main rule if needed. Use `/gestorage shulkerstack hoppers off` to return hoppers to the vanilla limit.
-- While hoppers are off, a hopper only moves an empty shulker into an **empty** slot. A destination with one shulker in every slot is treated as full; once slots are emptied (shift-clicked or taken by hand), the hopper resumes moving items into them. The rule is enforced everywhere: normal transfers, item-entity pickup/collision, hopper minecarts and shift-clicking into a hopper screen all move at most one shulker at a time. Picking up a dropped stack leaves the rest of the stack in the world instead of deleting it.
-- This also works with Lithium: Gestorage keeps Lithium's cached full-slot count in sync when hoppers are off, and invalidates that cache when either rule changes, so an emptied destination does not leave the hopper stuck (and toggling the rule does not leave a stale count behind).
-- Turning player stacking off splits any existing over-max stacks in the player inventory, cursor and ender chest into singles; whatever does not fit is dropped at the player's feet. The same cleanup runs when joining a world whose rule is already off.
-- Server-authoritative and server-wide, like the ender chest size: turn player stacking on with `/gestorage shulkerstack players on`, off with `/gestorage shulkerstack players off`, and check both states with `/gestorage shulkerstack` (changing them requires OP level 2). It is the `gestorage:stackable_shulkers` game rule, so plain `/gamerule` works too when run in the overworld, and every client is told about a change right away (including the hopper rule, so GUI limits match the server). The `/gestorage` commands always target the overworld rules, so they work from any dimension.
+- One server-wide rule controls every context: with it on, empty shulkers stack up to 64 in player inventories, containers, hoppers and hopper minecarts; with it off they keep the vanilla limit of 1 everywhere. There is no separate hopper setting.
+- This also works with Lithium: Gestorage registers Lithium's hopper stack lists and invalidates their cached full-slot count when the rule changes, so toggling it does not leave a stale count behind.
+- Turning stacking off splits any existing over-max stacks in the player inventory, cursor and ender chest into singles; whatever does not fit is dropped at the player's feet. The same cleanup runs when joining a world whose rule is already off.
+- Server-authoritative and server-wide, like the ender chest size: turn it on with `/gestorage shulkerstack true`, off with `/gestorage shulkerstack false`, and check it with `/gestorage shulkerstack` (changing it requires OP level 2). It is the `gestorage:stackable_shulkers` game rule, so plain `/gamerule` works too when run in the overworld, and every client is told about a change right away so GUI limits match the server. The `/gestorage` command always targets the overworld rules, so it works from any dimension.
 - There is no config entry for it: it used to be toggled from the config screen, and if you had it enabled your old `shulker_stack.json` is imported into the game rule the first time you start your world.
-- Upgrading a 1.21.1 world keeps its settings: the values saved under the old `gestorage:stackableShulkers` / `gestorage:hopperStackableShulkers` names are imported once into the new snake_case rules. Vanilla logs the old keys it has to drop while opening the world; that message is expected.
+- Upgrading a 1.21.1 world keeps its settings: the value saved under the old `gestorage:stackableShulkers` name is imported once into the new snake_case rule. The retired hopper-specific rule is not imported. Vanilla logs the old keys it has to drop while opening the world; that message is expected.
 
 ### Storage Overlay
 
@@ -77,7 +76,7 @@ Every assignable key accepts a modifier on its own, not just as a prefix: while 
 
 ### Inspector
 
-- Enable the module and bind an **Inspect Key** (modifiers can be bound alone or with another key, and other modifiers held at the same time do not block it). In **Press** mode (default, `toggleMode=false`) the preview is visible only while the key is held; in **Toggle Mode** each press turns it on or off. Requests retry after 3 ticks, time out after 20 ticks, and the last 32 targets are cached per dimension with a 5-tick refresh.
+- Enable the module and bind an **Inspect Key** (modifiers can be bound alone or with another key, and other modifiers held at the same time do not block it). In **Press** mode (default, `toggleMode=false`) the preview is visible only while the key is held; in **Toggle Mode** each press turns it on or off. Aiming at air shows no panel at all; the preview appears only while the crosshair is on a block or entity. Requests retry after 3 ticks, time out after 20 ticks, and the last 32 targets are cached per dimension with a 5-tick refresh.
 - Looking at a block or entity with an inventory shows a live grid of its contents inside a single framed panel (no separate box around every slot), with the target's own icon beside its name (the block's picked item, or the entity's spawn egg). The vanilla crosshair picks the target and the server resolves its contents without re-checking reach, so anything you can select works from any angle: chests, hoppers, shulker boxes, storage minecarts and other inventory blocks/entities. Double chests always show their full 54 slots, no matter which half you aim at, even if the chest is covered by a block or a cat. Mob inventories (villagers, piglins, pillagers, allays) and player inventories, including fake players, are shown too. It also works with **Tweakeroo freecam**, including with its player-inputs option enabled: the Inspector picks the target from the camera itself, so you can inspect blocks and entities while flying the camera away from your body.
 - The preview and the optional **Show Info Box** use the mod's translucent GUI texture and share the same centered width, so the whole panel stays symmetric. The info box adds the target's name, id, position, block state properties or health, and inventory size; it also works for targets without an inventory, including ordinary blocks and entities.
 - All settings live in `inspector.json5`; the module is off by default.
@@ -90,7 +89,7 @@ Per-player, server-authoritative flags, synced to each player's own client. Only
 - **Careful Break** — while sneaking, mined block drops go straight into your inventory.
 - **Careful Drop** — while sneaking, entity drops (items, loot tables, worn equipment, minecart contents) go straight into your inventory instead of being scattered.
 - **Always Careful** — applies both careful behaviours without needing to sneak.
-- **Tree Capitator** — fell whole trees by breaking the base log (with tree/leaf caps). Leaves still supported by a neighbouring tree are left untouched.
+- **Tree Capitator** — fell whole trees by breaking the base log (with tree/leaf caps). Only world-generated trees and trees grown from a sapling (including with bone meal) are felled: a player-placed log structure with no natural leaves nearby is left alone. Leaves still supported by a neighbouring tree are left untouched.
 - **Better Harvesting** — break entire cactus, sugarcane, bamboo and kelp chains in one swing.
 - **Auto Replant Trees** — automatically replant trees after harvesting.
 - **Auto Replant Crops** — automatically replant crops after harvesting.
@@ -152,9 +151,8 @@ The config screen draws its window, buttons and checkboxes with real transparenc
 
 - `/gestorage config` — opens the in-game config screen.
 - `/gestorage endersize [normal|large|extra_large]` — sets the `gestorage:ender_chest_size` game rule (OP level 2).
-- `/gestorage shulkerstack` — reports the player and hopper stacking states.
-- `/gestorage shulkerstack players [on|off]` — turns player/global empty-shulker stacking on or off (OP level 2).
-- `/gestorage shulkerstack hoppers [on|off]` — allows hoppers to stack empty shulkers (OP level 2); off by default. Turning them on also enables player stacking if needed; turning them off keeps hoppers at the vanilla limit of 1.
+- `/gestorage shulkerstack` — reports whether empty shulker stacking is on.
+- `/gestorage shulkerstack [true|false]` — turns global empty-shulker stacking (players and hoppers) on or off (OP level 2).
 - `/gestorage toolslot [<1-9>|clear]` — pins (or unpins) the hotbar slot Auto Tool swaps into. Personal, no OP level needed.
 - `/gestorage careful allow <players>` — lets those players change their own Careful Break options (OP level 2).
 - `/gestorage careful deny <players>` — revokes that permission and turns their saved options off (OP level 2).
@@ -162,9 +160,8 @@ The config screen draws its window, buttons and checkboxes with real transparenc
 - `/gestorage careful list` — reports whether everyone is allowed and lists explicitly allowed players (OP level 2).
 - Game rule `gestorage:ender_chest_size` — accepts `0` (normal), `1` (large) or `2` (extra large); the game rule is the single authority for the ender chest size on the server.
 - Game rule `gestorage:stackable_shulkers` — `true`/`false`, the single authority for Stackable Shulkers on the server.
-- Game rule `gestorage:hopper_stackable_shulkers` — `true`/`false`, default `false`; lets hoppers treat empty shulkers as stackable when `gestorage:stackable_shulkers` is also on.
 
-Game rules use snake_case because 1.21.11 requires rule ids to be valid identifiers (no uppercase letters), the same way vanilla renamed all of its own rules. Worlds from the 1.21.1 line keep their values: the old camelCase keys are imported automatically on first load. Although 1.21.11 stores game rules per dimension, Gestorage's three rules keep their 1.21.1 server-wide meaning: the mod always reads and writes the overworld copy, so a change applies in every dimension.
+Game rules use snake_case because 1.21.11 requires rule ids to be valid identifiers (no uppercase letters), the same way vanilla renamed all of its own rules. Worlds from the 1.21.1 line keep their values: the old camelCase keys are imported automatically on first load (the retired hopper-specific rule is ignored). Although 1.21.11 stores game rules per dimension, Gestorage's two rules keep their 1.21.1 server-wide meaning: the mod always reads and writes the overworld copy, so a change applies in every dimension.
 
 ---
 

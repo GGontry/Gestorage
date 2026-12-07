@@ -41,7 +41,8 @@ public class InspectorRenderer {
 
 	public static void register() {
 		HudElementRegistry.addLast(HUD_LAYER, (context, tickCounter) -> {
-			if (!ModuleConfig.inspector().enabled() || !ClientInspectorState.active) return;
+			if (!ModuleConfig.inspector().enabled() || !ClientInspectorState.active
+					|| !ClientInspectorState.hasTarget) return;
 			MinecraftClient client = MinecraftClient.getInstance();
 			if (client.player == null || client.world == null || client.currentScreen != null) return;
 			render(context, client);

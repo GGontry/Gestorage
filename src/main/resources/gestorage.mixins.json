@@ -8,8 +8,6 @@
 		"EnderChestBlockMixin",
 		"EntityDropMixin",
 		"EntityDropStackMixin",
-		"HopperBlockEntityMixin",
-		"HopperMinecartEntityMixin",
 		"ItemFrameEntityMixin",
 		"ItemScattererMixin",
 		"ItemStackMixin",
@@ -19,7 +17,6 @@
 		"ServerPlayerEntityMixin",
 		"ServerPlayerInteractionManagerMixin",
 		"ServerWorldMixin",
-		"SlotMixin",
 		"ToolWheelMiningMixin",
 		"VehicleEntityMixin"
 	],

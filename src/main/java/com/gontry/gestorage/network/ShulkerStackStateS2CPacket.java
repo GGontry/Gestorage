@@ -10,7 +10,6 @@ import net.minecraft.world.rule.GameRules;
 
 public final class ShulkerStackStateS2CPacket {
 	private static boolean lastBroadcast;
-	private static boolean lastHoppersBroadcast;
 
 	private ShulkerStackStateS2CPacket() {}
 
@@ -25,23 +24,21 @@ public final class ShulkerStackStateS2CPacket {
 	}
 
 	/**
-	 * Pushes both rules to every client whenever either changes, so a plain vanilla
-	 * {@code /gamerule} is mirrored just like the {@code /gestorage shulkerstack}
-	 * command. A change can make Lithium's cached full-slot counts stale, and
-	 * turning player stacking off also has to split stacks that no longer fit.
+	 * Pushes the single stacking rule to every client whenever it changes, so a
+	 * plain vanilla {@code /gamerule} is mirrored just like the
+	 * {@code /gestorage shulkerstack} command. A change can make Lithium's cached
+	 * full-slot counts stale, and turning stacking off also has to split stacks
+	 * that no longer fit.
 	 */
 	public static void syncIfChanged(MinecraftServer server) {
-		GameRules rules = ModGameRules.getGlobalRules(server);
-		boolean players = ModGameRules.isStackableShulkers(rules);
-		boolean hoppers = ModGameRules.isHopperStackableShulkers(rules);
-		if (players == lastBroadcast && hoppers == lastHoppersBroadcast) return;
+		boolean enabled = ModGameRules.isStackableShulkers(ModGameRules.getGlobalRules(server));
+		if (enabled == lastBroadcast) return;
 
-		boolean playersTurnedOff = lastBroadcast && !players;
-		lastBroadcast = players;
-		lastHoppersBroadcast = hoppers;
+		boolean turnedOff = lastBroadcast && !enabled;
+		lastBroadcast = enabled;
 
 		LithiumHopperCache.invalidateAll();
-		if (playersTurnedOff) {
+		if (turnedOff) {
 			for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
 				ShulkerStackNormalizer.normalize(player);
 			}
@@ -51,14 +48,13 @@ public final class ShulkerStackStateS2CPacket {
 
 	public static void reset() {
 		lastBroadcast = false;
-		lastHoppersBroadcast = false;
 	}
 
 	private static ModNetworking.ShulkerStackStateS2C buildState(MinecraftServer server) {
 		GameRules rules = ModGameRules.getGlobalRules(server);
 		return new ModNetworking.ShulkerStackStateS2C(
 				ModGameRules.isStackableShulkers(rules),
-				ModGameRules.isHopperStackableShulkers(rules)
+				false
 		);
 	}
 }

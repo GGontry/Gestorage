@@ -1,6 +1,5 @@
 package com.gontry.gestorage.mixin;
 
-import com.gontry.gestorage.shulker.ShulkerStackContext;
 import com.gontry.gestorage.shulker.ShulkerStackHelper;
 import com.gontry.gestorage.shulker.ShulkerStackRule;
 import com.gontry.gestorage.slotlock.SlotLockManager;
@@ -27,11 +26,7 @@ public class ItemStackMixin {
 		if (!ShulkerStackHelper.isEmptyShulker(self)) return;
 		if (!ShulkerStackRule.enabled()) return;
 
-		// Hoppers only stack empty shulkers when the dedicated rule allows it.
-		if (ShulkerStackContext.active() && !ShulkerStackRule.hoppersAllowed()) {
-			return;
-		}
-
+		// One server-wide rule: empty shulkers stack everywhere, including hoppers.
 		cir.setReturnValue(ShulkerStackHelper.stackedMaxCount(self));
 	}
 

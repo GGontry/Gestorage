@@ -17,12 +17,11 @@ import net.minecraft.world.rule.GameRules;
  * <p>1.21.11 made game rules registry entries keyed by
  * {@link net.minecraft.util.Identifier} and renamed every vanilla rule to snake_case;
  * identifier paths cannot contain uppercase letters, so
- * {@code gestorage:enderChestSize}, {@code gestorage:stackableShulkers} and
- * {@code gestorage:hopperStackableShulkers} can no longer be registered (vanilla
- * shipped {@code GameRuleRegistryFix} for exactly the same reason). The rules are
- * registered as {@code gestorage:ender_chest_size},
- * {@code gestorage:stackable_shulkers} and
- * {@code gestorage:hopper_stackable_shulkers} instead.
+ * {@code gestorage:enderChestSize} and {@code gestorage:stackableShulkers} can no
+ * longer be registered (vanilla shipped {@code GameRuleRegistryFix} for exactly
+ * the same reason). The rules are registered as {@code gestorage:ender_chest_size}
+ * and {@code gestorage:stackable_shulkers} instead. The retired hopper-specific
+ * rule is not imported.
  *
  * <p>While a world loads, vanilla parses the old keys with {@code resultOrPartial},
  * so their values are logged and dropped instead of crashing. The import therefore
@@ -66,10 +65,9 @@ public final class GameRuleNameMigration {
 			}
 		}
 		Boolean stackableShulkers = readBoolean(legacy, "gestorage:stackableShulkers");
-		Boolean hopperStackableShulkers = readBoolean(legacy, "gestorage:hopperStackableShulkers");
-		if (enderChestSize == null && stackableShulkers == null && hopperStackableShulkers == null) return;
+		if (enderChestSize == null && stackableShulkers == null) return;
 
-		captured = new LegacyValues(enderChestSize, stackableShulkers, hopperStackableShulkers);
+		captured = new LegacyValues(enderChestSize, stackableShulkers);
 	}
 
 	/** Applies the values captured while the level loaded to the running overworld, once per world. */
@@ -98,10 +96,6 @@ public final class GameRuleNameMigration {
 			applyBoolean(legacy.stackableShulkers(), "gestorage:stackableShulkers",
 					ModGameRules.STACKABLE_SHULKERS, rules, server);
 		}
-		if (legacy.hopperStackableShulkers() != null) {
-			applyBoolean(legacy.hopperStackableShulkers(), "gestorage:hopperStackableShulkers",
-					ModGameRules.HOPPER_STACKABLE_SHULKERS, rules, server);
-		}
 	}
 
 	private static Boolean readBoolean(OptionalDynamic<?> legacy, String key) {
@@ -117,7 +111,7 @@ public final class GameRuleNameMigration {
 	}
 
 	/** Legacy values read from the level data; {@code null} fields mean the key was absent or invalid. */
-	private record LegacyValues(Integer enderChestSize, Boolean stackableShulkers, Boolean hopperStackableShulkers) {
+	private record LegacyValues(Integer enderChestSize, Boolean stackableShulkers) {
 	}
 
 	/** Empty marker state; its presence in {@code world/data} means the migration already ran. */

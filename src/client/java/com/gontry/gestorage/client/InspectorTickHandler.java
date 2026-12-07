@@ -80,7 +80,10 @@ public class InspectorTickHandler {
 		prevPressed = pressed;
 
 		if (!ClientInspectorState.active) {
-			deactivate();
+			// Clearing the preview must not reset prevPressed: in toggle mode the
+			// key is usually still held on the tick that turns the module off, so
+			// a reset here would immediately toggle it back on.
+			clearPreview();
 			return;
 		}
 		boolean justActivated = !wasActive;
@@ -107,6 +110,8 @@ public class InspectorTickHandler {
 				ClientInspectorState.loading = true;
 			}
 		}
+		// The crosshair is on a target, even while its first reply is loading.
+		ClientInspectorState.hasTarget = true;
 
 		boolean expired = awaitingReply && ticksAwaiting >= TIMEOUT_TICKS;
 		if (expired) {
@@ -154,12 +159,17 @@ public class InspectorTickHandler {
 		ClientInspectorState.expectedRequestId = -1;
 	}
 
-	private static void deactivate() {
-		ClientInspectorState.reset();
-		prevPressed = false;
+	private static void clearPreview() {
+		ClientInspectorState.clear();
 		wasActive = false;
 		targetKey = "";
 		clearPending();
+	}
+
+	private static void deactivate() {
+		ClientInspectorState.reset();
+		prevPressed = false;
+		clearPreview();
 	}
 
 	/** World state belongs to a session, so old containers must not reappear on join. */
@@ -170,6 +180,10 @@ public class InspectorTickHandler {
 
 	private static Target currentTarget(MinecraftClient client) {
 		HitResult hit = effectiveCrosshair(client);
+		// A missed raycast is still a BlockHitResult at the end of the reach
+		// distance; without this check looking at the sky would inspect that
+		// far-away air block and the server would answer "No target".
+		if (hit == null || hit.getType() == HitResult.Type.MISS) return null;
 		String world = client.world.getRegistryKey().getValue().toString();
 		if (hit instanceof EntityHitResult entityHit) {
 			int id = entityHit.getEntity().getId();
