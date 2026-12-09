@@ -89,7 +89,7 @@ Per-player, server-authoritative flags, synced to each player's own client. Only
 - **Careful Break** — while sneaking, mined block drops go straight into your inventory.
 - **Careful Drop** — while sneaking, entity drops (items, loot tables, worn equipment, minecart contents) go straight into your inventory instead of being scattered.
 - **Always Careful** — applies both careful behaviours without needing to sneak.
-- **Tree Capitator** — fell whole trees by breaking the base log (with tree/leaf caps). Only world-generated trees and trees grown from a sapling (including with bone meal) are felled: a player-placed log structure with no natural leaves nearby is left alone. Leaves still supported by a neighbouring tree are left untouched.
+- **Tree Capitator** — fell whole trees by breaking the base log (with tree/leaf caps). Only world-generated trees and trees grown from a sapling (including with bone meal) are felled. Every log a player places is remembered per world and never removed, even when it touches leaves or is connected to a natural trunk. Leaves still supported by a neighbouring tree are left untouched.
 - **Better Harvesting** — break entire cactus, sugarcane, bamboo and kelp chains in one swing.
 - **Auto Replant Trees** — automatically replant trees after harvesting.
 - **Auto Replant Crops** — automatically replant crops after harvesting.
@@ -105,6 +105,11 @@ Operators and the singleplayer host can always toggle their own options. On a se
 - An **enchantment preference** (`None` / `Fortune` / `Silk Touch`) makes Auto Tool pick a wheel tool carrying that enchantment whenever it can break the block, even against a faster tool without it; when no preferred tool can break the block it falls back to the fastest one.
 - `/gestorage toolslot <1-9|clear>` pins the hotbar slot Auto Tool swaps into.
 - Per-player storage is persisted in the overworld (`gestorage_tool_wheel_<uuid>`) and synced to the owner on join and after every change.
+
+### Replay playback
+
+- While a Flashback replay is playing back, Gestorage ignores every keybind and sends no client-to-server packets of its own: no menu opens, sorting, restock refills or toggles. The replay's playback server is a normal integrated server that accepts modded packets, so acting there would open Gestorage menus inside the recording view, as if the recording had replayed the opening.
+- Flashback is optional. Without it, and during normal play or recording, Gestorage behaves exactly as before.
 
 ---
 

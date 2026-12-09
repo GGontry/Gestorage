@@ -32,9 +32,13 @@ public class ModNetworkingClient {
 	 * The config screen is also the Mod Menu entry point, so it can be open before
 	 * a world is joined. Sending a packet without a connection throws, and every
 	 * server-owned option must be a harmless no-op in that state.
+	 *
+	 * <p>Replay playback has a connection too, but it belongs to the replay's own
+	 * server: a key press while watching would otherwise run Gestorage's C2S
+	 * handlers there and open menus inside the replay.
 	 */
 	public static boolean isInWorld() {
-		return MinecraftClient.getInstance().getNetworkHandler() != null;
+		return MinecraftClient.getInstance().getNetworkHandler() != null && !ReplayCompat.isPlaying();
 	}
 
 	public static void sendOpenEnderChest() {

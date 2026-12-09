@@ -2,8 +2,10 @@ package com.gontry.gestorage.mixin;
 
 import com.gontry.gestorage.careful.BetterHarvesting;
 import com.gontry.gestorage.careful.CarefulBreakManager;
+import com.gontry.gestorage.careful.PlacedLogs;
 import com.gontry.gestorage.careful.TreeCapitator;
 import net.minecraft.block.BlockState;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.network.ServerPlayerInteractionManager;
 import net.minecraft.server.world.ServerWorld;
@@ -26,12 +28,15 @@ public class ServerPlayerInteractionManagerMixin {
 	private static final ThreadLocal<Boolean> GESTORAGE_PROCESSING = ThreadLocal.withInitial(() -> false);
 	@Unique
 	private static final ThreadLocal<BlockState> GESTORAGE_CACHED_STATE = new ThreadLocal<>();
+	@Unique
+	private static final ThreadLocal<Boolean> GESTORAGE_TARGET_PLACED = new ThreadLocal<>();
 
 	@Inject(method = "tryBreakBlock", at = @At("HEAD"))
 	private void gestorage$tryBreakBlockHead(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
 		if (world.isClient()) return;
 		BlockState state = world.getBlockState(pos);
 		GESTORAGE_CACHED_STATE.set(state);
+		GESTORAGE_TARGET_PLACED.set(state.isIn(BlockTags.LOGS) && PlacedLogs.contains(world, pos));
 	}
 
 	@Inject(method = "tryBreakBlock", at = @At("RETURN"))
@@ -44,10 +49,17 @@ public class ServerPlayerInteractionManagerMixin {
 			BlockState state = GESTORAGE_CACHED_STATE.get();
 			if (state == null || state.isAir()) return;
 
+			boolean targetPlaced = Boolean.TRUE.equals(GESTORAGE_TARGET_PLACED.get());
+			if (state.isIn(BlockTags.LOGS)) {
+				// The block is gone now; a natural log is not tracked, so this only
+				// drops a player log that was just broken by hand.
+				PlacedLogs.forget(world, pos);
+			}
+
 			if (CarefulBreakManager.isTreeCapitatorActive(player)) {
 				GESTORAGE_PROCESSING.set(true);
 				try {
-					TreeCapitator.breakTree(player, world, pos, state);
+					TreeCapitator.breakTree(player, world, pos, state, targetPlaced);
 				} finally {
 					GESTORAGE_PROCESSING.remove();
 				}
@@ -62,6 +74,7 @@ public class ServerPlayerInteractionManagerMixin {
 			}
 		} finally {
 			GESTORAGE_CACHED_STATE.remove();
+			GESTORAGE_TARGET_PLACED.remove();
 		}
 	}
 }

@@ -13,7 +13,8 @@ public class GestorageKeybinds {
 			long handle = client.getWindow() != null ? client.getWindow().getHandle() : 0;
 			boolean inGame = client.player != null
 					&& client.currentScreen == null
-					&& handle != 0;
+					&& handle != 0
+					&& !ReplayCompat.isPlaying();
 
 			boolean pressed = inGame && ModuleConfig.enderChest().enabled()
 					&& KeybindHelper.isPressed(ModuleConfig.enderChest().openEnderChestKey(), handle);

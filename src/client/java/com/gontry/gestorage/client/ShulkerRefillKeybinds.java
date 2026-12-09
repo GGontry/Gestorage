@@ -26,7 +26,8 @@ public class ShulkerRefillKeybinds {
 			long handle = client.getWindow() != null ? client.getWindow().getHandle() : 0;
 			boolean inGame = client.player != null
 					&& client.currentScreen == null
-					&& handle != 0;
+					&& handle != 0
+					&& !ReplayCompat.isPlaying();
 
 			boolean togglePressed = inGame && !ModuleConfig.shulkerRefill().toggleEnabledKey().isEmpty()
 					&& KeybindHelper.isPressed(ModuleConfig.shulkerRefill().toggleEnabledKey(), handle);

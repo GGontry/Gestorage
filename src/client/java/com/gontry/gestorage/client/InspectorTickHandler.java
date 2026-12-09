@@ -61,7 +61,8 @@ public class InspectorTickHandler {
 			deactivate();
 			return;
 		}
-		if (client.player == null || client.world == null || client.currentScreen != null) {
+		if (client.player == null || client.world == null || client.currentScreen != null
+				|| ReplayCompat.isPlaying()) {
 			deactivate();
 			return;
 		}

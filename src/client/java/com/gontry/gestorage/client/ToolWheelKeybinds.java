@@ -14,7 +14,8 @@ public class ToolWheelKeybinds {
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			long handle = client.getWindow() != null ? client.getWindow().getHandle() : 0;
-			boolean inGame = client.player != null && handle != 0 && client.currentScreen == null;
+			boolean inGame = client.player != null && handle != 0 && client.currentScreen == null
+					&& !ReplayCompat.isPlaying();
 			boolean enabled = ModuleConfig.toolWheel().enabled();
 
 			String toggleKey = ModuleConfig.toolWheel().toggleEnabledKey();

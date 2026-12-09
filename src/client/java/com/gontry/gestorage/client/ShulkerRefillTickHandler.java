@@ -57,6 +57,9 @@ public class ShulkerRefillTickHandler {
 			if (!ModuleConfig.shulkerRefill().enabled()) return;
 			if (client.player == null) return;
 			if (client.world == null) return;
+			// Replay playback runs a local server that would happily move items;
+			// never drive refills while watching a recording.
+			if (ReplayCompat.isPlaying()) return;
 
 			loopTick++;
 

@@ -43,10 +43,23 @@ public final class TreeCapitator {
 
 	private TreeCapitator() {}
 
-	public static void breakTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos, BlockState state) {
+	public static void breakTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos, BlockState state,
+			boolean targetPlaced) {
 		if (!state.isIn(BlockTags.LOGS)) return;
+		// Wood placed by a player is never a tree, no matter how many leaves the
+		// vanilla distance field says it supports. Breaking one is a plain block
+		// break and must not fell anything else.
+		if (targetPlaced) return;
 
-		Set<BlockPos> logs = findConnectedLogs(world, pos, state);
+		// Drop every player-placed log from the fell set. A placed log can be
+		// connected to a natural trunk and even update the leaves around it, but it
+		// must always survive; only logs the world generated (or grew from a
+		// sapling, including with bone meal) are felled.
+		Set<BlockPos> logs = new HashSet<>();
+		for (BlockPos logPos : findConnectedLogs(world, pos, state)) {
+			if (!logPos.equals(pos) && PlacedLogs.contains(world, logPos)) continue;
+			logs.add(logPos);
+		}
 		// Only fell logs that belong to a real tree: at least one non-persistent
 		// leaf must be owned by this log group (its vanilla DISTANCE matches this
 		// group's nearest log). This blocks player-placed logs, including towers

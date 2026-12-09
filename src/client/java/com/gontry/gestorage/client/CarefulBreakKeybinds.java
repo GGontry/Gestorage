@@ -43,7 +43,8 @@ public class CarefulBreakKeybinds {
 			long handle = client.getWindow() != null ? client.getWindow().getHandle() : 0;
 			boolean baseActive = client.player != null
 					&& handle != 0
-					&& client.currentScreen == null;
+					&& client.currentScreen == null
+					&& !ReplayCompat.isPlaying();
 			boolean moduleActive = baseActive && ClientCarefulBreakState.enabled;
 
 			prevCarefulBreak = edge(carefulBreakKey, moduleActive, handle, prevCarefulBreak, 0);

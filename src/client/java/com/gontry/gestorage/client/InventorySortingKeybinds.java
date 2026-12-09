@@ -41,7 +41,8 @@ public class InventorySortingKeybinds {
 
 			boolean active = client.player != null
 					&& handle != 0
-					&& client.currentScreen == null;
+					&& client.currentScreen == null
+					&& !ReplayCompat.isPlaying();
 			for (int i = 0; i < OPTIONS.size(); i++) {
 				Option option = OPTIONS.get(i);
 				String key = option.key().get();
