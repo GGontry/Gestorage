@@ -10,6 +10,7 @@ import com.gontry.gestorage.network.ShulkerStackStateS2CPacket;
 import com.gontry.gestorage.network.SlotLockSyncS2CPacket;
 import com.gontry.gestorage.network.ToolWheelEnchPrefS2CPacket;
 import com.gontry.gestorage.network.ToolWheelSyncS2CPacket;
+import com.gontry.gestorage.shadow.ShadowRegistry;
 import com.gontry.gestorage.shulker.ShulkerStackMigration;
 import com.gontry.gestorage.shulker.ShulkerStackNormalizer;
 import com.gontry.gestorage.shulker.ShulkerStackRule;
@@ -90,6 +91,7 @@ public class Gestorage implements ModInitializer {
 			SlotLockState.clearCacheAll();
 			SlotLockManager.clearAll();
 			EnderOverflowState.resetSessionBackups();
+			ShadowRegistry.clear();
 			ShulkerStackRule.onServerStopped();
 			ShulkerStackStateS2CPacket.reset();
 			EnderSizeChangedS2CPacket.reset();

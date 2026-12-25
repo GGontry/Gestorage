@@ -22,6 +22,7 @@ public final class ModuleConfig {
 	private static ToolWheelConfig TOOL_WHEEL;
 	private static SlotLockConfig SLOT_LOCK;
 	private static InspectorConfig INSPECTOR;
+	private static ShadowingHelperConfig SHADOWING_HELPER;
 
 	private ModuleConfig() {}
 
@@ -34,6 +35,10 @@ public final class ModuleConfig {
 		createBackup(Path.of("config", "gestorage", "tool_wheel.json5"));
 		createBackup(Path.of("config", "gestorage", "slot_lock.json5"));
 		createBackup(Path.of("config", "gestorage", "inspector.json5"));
+		createBackup(Path.of("config", "gestorage", "shadowing_helper.json5"));
+		// Migrate old config name from Better Item Shadowing (dev rename).
+		migrateConfig(Path.of("config", "gestorage", "better_item_shadowing.json5"),
+				Path.of("config", "gestorage", "shadowing_helper.json5"));
 		ENDER_CHEST = EnderChestConfig.createAndLoad();
 		SHULKER_REFILL = ShulkerRefillConfig.createAndLoad();
 		STORAGE_OVERLAY = StorageOverlayConfig.createAndLoad();
@@ -41,6 +46,7 @@ public final class ModuleConfig {
 		TOOL_WHEEL = ToolWheelConfig.createAndLoad();
 		SLOT_LOCK = SlotLockConfig.createAndLoad();
 		INSPECTOR = InspectorConfig.createAndLoad();
+		SHADOWING_HELPER = ShadowingHelperConfig.createAndLoad();
 		Gestorage.LOGGER.info("Module configs initialized");
 	}
 
@@ -72,6 +78,10 @@ public final class ModuleConfig {
 		return INSPECTOR;
 	}
 
+	public static ShadowingHelperConfig shadowingHelper() {
+		return SHADOWING_HELPER;
+	}
+
 	static void createBackup(Path configPath) {
 		try {
 			if (Files.exists(configPath)) {
@@ -81,6 +91,17 @@ public final class ModuleConfig {
 			}
 		} catch (IOException e) {
 			Gestorage.LOGGER.warn("Failed to create config backup for {}", configPath, e);
+		}
+	}
+
+	private static void migrateConfig(Path from, Path to) {
+		try {
+			if (Files.exists(from) && !Files.exists(to)) {
+				Files.copy(from, to);
+				Gestorage.LOGGER.info("Migrated config {} -> {}", from.getFileName(), to.getFileName());
+			}
+		} catch (IOException e) {
+			Gestorage.LOGGER.warn("Failed to migrate config {} -> {}", from, to, e);
 		}
 	}
 }

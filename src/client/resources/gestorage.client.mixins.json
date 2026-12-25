@@ -5,6 +5,8 @@
 	"client": [
 		"HandledScreenAccessor",
 		"HandledScreenMixin",
+		"ItemStackTooltipMixin",
+		"ScreenHandlerAccessor",
 		"ToolWheelInputMixin",
 		"ToolWheelMouseMixin"
 	],

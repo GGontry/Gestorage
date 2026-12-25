@@ -48,6 +48,7 @@ public class GestorageConfigScreen extends Screen {
 	private int searchX, searchY, searchFieldW;
 	private int bodyY;
 	private int detailX, detailW;
+	private int detailHeaderH;
 	private int optionsTop;
 	private int viewportH;
 	private int closeX;
@@ -64,7 +65,7 @@ public class GestorageConfigScreen extends Screen {
 	private static final int KEY_W = 84;
 	private static final int DETAIL_HEADER_H = 32;
 	private static final int CHROME_H = PAD * 2 + HEADER_H + HEADER_GAP + SEARCH_H + SEARCH_GAP;
-	private static final int MODULE_COUNT = 8;
+	private static final int MODULE_COUNT = 9;
 	private static final int DESIGNED_WINDOW_H = CHROME_H + MODULE_COUNT * ROW_H
 			+ (MODULE_COUNT - 1) * ROW_GAP + DETAIL_HEADER_H;
 
@@ -94,7 +95,13 @@ public class GestorageConfigScreen extends Screen {
 		bodyY = searchY + SEARCH_H + SEARCH_GAP;
 		detailX = searchX + LEFT_W + COL_GAP;
 		detailW = searchFieldW - LEFT_W - COL_GAP;
-		optionsTop = bodyY + DETAIL_HEADER_H;
+		// Grow the header when the selected description wraps past two lines so its
+		// last line never collides with the separator or the first option row.
+		int descLines = selectedModule >= 0 && selectedModule < MODULE_COUNT
+				? this.textRenderer.wrapLines(Text.literal(getModuleDesc(selectedModule)), detailW).size()
+				: 0;
+		detailHeaderH = DETAIL_HEADER_H + Math.max(0, descLines - 2) * 9;
+		optionsTop = bodyY + detailHeaderH;
 		viewportH = Math.max(0, (windowY + windowH - PAD) - optionsTop);
 		closeX = windowX + windowW - PAD - HEADER_H;
 	}
@@ -144,6 +151,7 @@ public class GestorageConfigScreen extends Screen {
 	}
 
 	private void rebuildContent() {
+		computeLayout();
 		for (ConfigButton btn : moduleButtons) {
 			this.remove(btn);
 		}
@@ -402,6 +410,22 @@ public class GestorageConfigScreen extends Screen {
 						v -> ModuleConfig.inspector().showInfo(v),
 						ModuleConfig.inspector()::save,
 						ModuleConfig.inspector().toggleShowInfoKey(), 73);
+			}
+			case 8 -> {
+				addCheckbox(baseY, Text.literal("Enabled"),
+						() -> ModuleConfig.shadowingHelper().enabled(),
+						v -> ModuleConfig.shadowingHelper().enabled(v),
+						ModuleConfig.shadowingHelper()::save);
+				baseY += ROW_H + ROW_GAP;
+				addCheckbox(baseY, Text.literal("Show Outline"),
+						() -> ModuleConfig.shadowingHelper().showOutline(),
+						v -> ModuleConfig.shadowingHelper().showOutline(v),
+						ModuleConfig.shadowingHelper()::save);
+				baseY += ROW_H + ROW_GAP;
+				addCheckbox(baseY, Text.literal("Show Tooltip"),
+						() -> ModuleConfig.shadowingHelper().showTooltip(),
+						v -> ModuleConfig.shadowingHelper().showTooltip(v),
+						ModuleConfig.shadowingHelper()::save);
 			}
 		}
 	}
@@ -778,7 +802,7 @@ public class GestorageConfigScreen extends Screen {
 				context.drawText(this.textRenderer, line, detailX, descY, 0xFF9A9A9A, false);
 				descY += 9;
 			}
-			context.drawHorizontalLine(detailX, detailX + detailW, bodyY + DETAIL_HEADER_H - 3, 0xFF4A4A4A);
+			context.drawHorizontalLine(detailX, detailX + detailW, bodyY + detailHeaderH - 3, 0xFF4A4A4A);
 
 			context.enableScissor(detailX, optionsTop, detailX + detailW, optionsTop + viewportH);
 			for (DetailRow row : detailRows) {
@@ -817,6 +841,7 @@ public class GestorageConfigScreen extends Screen {
 			case 5 -> "Tool Wheel";
 			case 6 -> "Slot Lock";
 			case 7 -> "Inspector";
+			case 8 -> "Shadowing Helper";
 			default -> "";
 		};
 	}
@@ -831,6 +856,7 @@ public class GestorageConfigScreen extends Screen {
 			case 5 -> "Radial tool wheel + auto tool. /gestorage toolslot picks the slot Auto Tool uses";
 			case 6 -> "Hold a key and click slots to lock them. Locked slots can be skipped by sorting and protected from drop/use";
 			case 7 -> "Hold or toggle a key to preview the inventory you are looking at, with optional block/entity info";
+			case 8 -> "Cyan outline and tooltip marker for shadowed item stacks (AntiShadowPatch-focused)";
 			default -> "";
 		};
 	}

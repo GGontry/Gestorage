@@ -1,8 +1,8 @@
 package com.gontry.gestorage.mixin;
 
 import com.gontry.gestorage.client.InventorySortingRenderer;
-import com.gontry.gestorage.client.ShulkerRefillRenderer;
 import com.gontry.gestorage.client.SlotLockRenderer;
+import com.gontry.gestorage.client.SlotOutlineRenderer;
 import com.gontry.gestorage.client.StorageOverlayRenderer;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -19,8 +19,7 @@ public class HandledScreenMixin {
 	@Inject(at = @At("TAIL"), method = "drawSlot")
 	private void gestorage_onDrawSlot(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
 		HandledScreen<?> screen = (HandledScreen<?>) (Object) this;
-		ShulkerRefillRenderer.renderSlotBorder(context, slot, screen);
-		SlotLockRenderer.renderSlotBorder(context, slot, screen);
+		SlotOutlineRenderer.renderSlotBorder(context, slot, screen);
 	}
 
 	// Hook renderMain instead of render: RecipeBookScreen (player inventory, crafting

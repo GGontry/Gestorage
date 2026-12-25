@@ -18,13 +18,17 @@ public class ModNetworkingClient {
 				ToolWheelEnchPrefS2CPacket::handle);
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SLOT_LOCK_SYNC, SlotLockSyncS2CPacket::handle);
 		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.INSPECT_DATA, InspectorDataS2CPacket::handle);
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.SHADOWED_SLOTS_SYNC, ShadowedSlotsSyncS2CPacket::handle);
 
 		// Mirrored server state belongs to a world: drop it when leaving one.
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ShulkerStackRule.resetClientMirror();
 			ClientSlotLockState.clear();
 			// Disconnect can arrive on the network thread; touch HUD state on the client thread.
-			client.execute(InspectorTickHandler::clearCache);
+			client.execute(() -> {
+				InspectorTickHandler.clearCache();
+				ClientShadowState.clear();
+			});
 		});
 	}
 

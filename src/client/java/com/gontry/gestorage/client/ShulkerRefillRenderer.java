@@ -5,7 +5,6 @@ import com.gontry.gestorage.refill.ShulkerLink;
 import com.gontry.gestorage.refill.ShulkerLinkManager;
 import com.gontry.gestorage.screen.InventoryTypeProvider;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.screen.slot.Slot;
 
@@ -15,31 +14,31 @@ public class ShulkerRefillRenderer {
 	private static final int LINKED_BORDER_COLOR = 0xCC9932CC;
 	private static final int MARKED_BORDER_COLOR = 0xCC00FF00;
 
-	public static void renderSlotBorder(DrawContext context, Slot slot, HandledScreen<?> screen) {
-		if (!ModuleConfig.shulkerRefill().enabled()) return;
+	/** Returns the outline color for this slot, or 0 when no outline applies. */
+	public static int getBorderColor(Slot slot, HandledScreen<?> screen) {
+		if (!ModuleConfig.shulkerRefill().enabled()) return 0;
 		MinecraftClient client = MinecraftClient.getInstance();
-		if (client.world == null) return;
+		if (client.world == null) return 0;
 
 		String worldKey = WorldKeyHelper.getFullWorldKey(client);
-		if (worldKey == null) return;
+		if (worldKey == null) return 0;
 		String slotType = getSlotType(slot, screen);
-		if (slotType == null) return;
+		if (slotType == null) return 0;
 
 		int marked = ShulkerRefillKeybinds.getMarkedSlot();
 		String markedType = ShulkerRefillKeybinds.getMarkedSlotType();
 		if (marked >= 0 && slot.getIndex() == marked && markedType.equals(slotType)) {
-			drawOutline(context, slot.x, slot.y, 16, 16, MARKED_BORDER_COLOR);
-			return;
+			return MARKED_BORDER_COLOR;
 		}
 
 		List<ShulkerLink> links = ShulkerLinkManager.getLinksForWorld(worldKey);
 		for (ShulkerLink link : links) {
 			if ((slot.getIndex() == link.sourceSlot() && slotType.equals(link.sourceType())) ||
 				(slot.getIndex() == link.targetSlot() && slotType.equals(link.targetType()))) {
-				drawOutline(context, slot.x, slot.y, 16, 16, LINKED_BORDER_COLOR);
-				return;
+				return LINKED_BORDER_COLOR;
 			}
 		}
+		return 0;
 	}
 
 	static String getSlotType(Slot slot, HandledScreen<?> screen) {
@@ -51,12 +50,5 @@ public class ShulkerRefillRenderer {
 		}
 
 		return null;
-	}
-
-	private static void drawOutline(DrawContext context, int x, int y, int width, int height, int color) {
-		context.fill(x, y, x + width, y + 1, color);
-		context.fill(x, y + height - 1, x + width, y + height, color);
-		context.fill(x, y + 1, x + 1, y + height - 1, color);
-		context.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
 	}
 }

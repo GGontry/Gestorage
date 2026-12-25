@@ -25,6 +25,7 @@ Every assignable key accepts a modifier on its own, not just as a prefix: while 
 | **Inspector** | Hold or toggle a key to preview the inventory under your crosshair (blocks and entities), with an optional info box for any targeted block or entity. |
 | **Careful Break** | Per-player, permission-gated mining suite: careful break to hand, careful drop to inventory, tree capitator, better harvesting (cactus/sugarcane/bamboo/kelp chains) and auto replant for trees and crops. |
 | **Tool Wheel** | Radial tool selector bound to a key: a persistent 9-slot wheel that swaps real items between the wheel and your hand, with an optional server-side Auto Tool that instantly swaps the best tool while mining. |
+| **Shadowing Helper** | Server-detected visual indicators for shadowed item stacks (one stack instance shared by multiple slots/cursor): cyan outline and tooltip marker. Tested with AntiShadowPatch; focused on working best with that mod. |
 
 ---
 
@@ -106,6 +107,14 @@ Operators and the singleplayer host can always toggle their own options. On a se
 - `/gestorage toolslot <1-9|clear>` pins the hotbar slot Auto Tool swaps into.
 - Per-player storage is persisted in the overworld (`gestorage_tool_wheel_<uuid>`) and synced to the owner on join and after every change.
 
+### Shadowing Helper
+
+- Shows visual indicators for shadowed item stacks (one item stack instance shared by multiple slots/cursor), the form produced by AntiShadowPatch's item shadowing.
+- Detection is resolved on the server and mirrored to the client, because synchronized slot updates send copies and cannot preserve that shared reference on their own. Once a stack is seen as shadowed, it stays marked (by reference) so the indicator still shows when only one copy is visible (for example, the other copy is in a closed chest).
+- When enabled from the config menu, it can draw a **cyan outline** around shadowed slots and add a **“Shadowed”** line to the item tooltip.
+- If several Gestorage outlines land on the same slot (Slot Lock, Shulker Restock and Shadowing Helper), they nest inside one another in that priority order: each smaller border sits flush against the larger one, with no gap and no overlap.
+- This module is visual-only. It was tested with **AntiShadowPatch** and its detection is focused on working best with that mod.
+
 ### Replay playback
 
 - While a Flashback replay is playing back, Gestorage ignores every keybind and sends no client-to-server packets of its own: no menu opens, sorting, restock refills or toggles. The replay's playback server is a normal integrated server that accepts modded packets, so acting there would open Gestorage menus inside the recording view, as if the recording had replayed the opening.
@@ -148,6 +157,7 @@ All configuration lives in `config/gestorage/`:
 | `careful_break.json` | Per-player Careful Break flags and permissions (written by the server only) |
 | `careful_break_keybinds.json` | Client-side Careful Break keybinds |
 | `tool_wheel.json5` | Tool Wheel keys and module enabled flag |
+| `shadowing_helper.json5` | Shadowing Helper visual toggles (outline/tooltip) |
 | `links.json` | Client-side Shulker link definitions grouped by world |
 
 The config screen draws its window, buttons and checkboxes with real transparency, so it blends with the world behind it without an external translucency mod.

@@ -5,7 +5,6 @@ import com.gontry.gestorage.client.config.ModuleConfig;
 import com.gontry.gestorage.mixin.HandledScreenAccessor;
 import com.gontry.gestorage.screen.InventoryTypeProvider;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.entity.player.PlayerInventory;
@@ -22,7 +21,6 @@ import net.minecraft.text.TranslatableTextContent;
  * show a red outline, whether or not the key is held.
  */
 public final class SlotLockRenderer {
-	private static final int SLOT_SIZE = 16;
 	private static final int AVAILABLE_BORDER_COLOR = 0xCCFFD700;
 	private static final int LOCKED_BORDER_COLOR = 0xCCFF3030;
 
@@ -44,21 +42,20 @@ public final class SlotLockRenderer {
 		modifierHeld = KeybindHelper.isPressed(key, client.getWindow().getHandle());
 	}
 
-	public static void renderSlotBorder(DrawContext context, Slot slot, HandledScreen<?> screen) {
-		if (!ModuleConfig.slotLock().enabled()) return;
+	/** Returns the outline color for this slot, or 0 when no outline applies. */
+	public static int getBorderColor(Slot slot, HandledScreen<?> screen) {
+		if (!ModuleConfig.slotLock().enabled()) return 0;
 
 		int scope = scopeOf(slot, screen);
-		if (scope < 0) return;
+		if (scope < 0) return 0;
 
 		boolean locked = scope == ModConstants.SLOT_SCOPE_PLAYER
 				? ClientSlotLockState.isPlayerLocked(slot.getIndex())
 				: ClientSlotLockState.isEnderLocked(slot.getIndex());
 
-		if (locked) {
-			drawOutline(context, slot.x, slot.y, LOCKED_BORDER_COLOR);
-		} else if (modifierHeld) {
-			drawOutline(context, slot.x, slot.y, AVAILABLE_BORDER_COLOR);
-		}
+		if (locked) return LOCKED_BORDER_COLOR;
+		if (modifierHeld) return AVAILABLE_BORDER_COLOR;
+		return 0;
 	}
 
 	public static boolean handleClick(HandledScreen<?> screen, double mouseX, double mouseY) {
@@ -110,12 +107,5 @@ public final class SlotLockRenderer {
 					&& "container.enderchest".equals(content.getKey());
 		}
 		return false;
-	}
-
-	private static void drawOutline(DrawContext context, int x, int y, int color) {
-		context.fill(x, y, x + SLOT_SIZE, y + 1, color);
-		context.fill(x, y + SLOT_SIZE - 1, x + SLOT_SIZE, y + SLOT_SIZE, color);
-		context.fill(x, y + 1, x + 1, y + SLOT_SIZE - 1, color);
-		context.fill(x + SLOT_SIZE - 1, y + 1, x + SLOT_SIZE, y + SLOT_SIZE - 1, color);
 	}
 }

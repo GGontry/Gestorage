@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -93,6 +94,9 @@ public class ModNetworking {
 	public static final CustomPayload.Id<InspectDataS2C> INSPECT_DATA =
 			new CustomPayload.Id<>(Identifier.of(Gestorage.MOD_ID, "inspect_data"));
 
+	public static final CustomPayload.Id<ShadowedSlotsSyncS2C> SHADOWED_SLOTS_SYNC =
+			new CustomPayload.Id<>(Identifier.of(Gestorage.MOD_ID, "shadowed_slots_sync"));
+
 	public static final PacketCodec<PacketByteBuf, OpenEnderChestC2S> OPEN_ENDER_CHEST_CODEC =
 			PacketCodec.unit(new OpenEnderChestC2S());
 
@@ -137,6 +141,14 @@ public class ModNetworking {
 						buf.writeBoolean(p.reserved());
 					},
 					buf -> new ShulkerStackStateS2C(buf.readBoolean(), buf.readBoolean())
+			);
+
+	public static final PacketCodec<RegistryByteBuf, ShadowedSlotsSyncS2C> SHADOWED_SLOTS_SYNC_CODEC =
+			PacketCodec.tuple(
+					PacketCodecs.VAR_INT, ShadowedSlotsSyncS2C::syncId,
+					PacketCodecs.collection(ArrayList::new, PacketCodecs.VAR_INT), ShadowedSlotsSyncS2C::slots,
+					PacketCodecs.BOOLEAN, ShadowedSlotsSyncS2C::cursorShadowed,
+					ShadowedSlotsSyncS2C::new
 			);
 
 	public static final PacketCodec<PacketByteBuf, OpenEnderScreenS2C> OPEN_ENDER_SCREEN_CODEC =
@@ -365,6 +377,7 @@ public class ModNetworking {
 		PayloadTypeRegistry.playS2C().register(SLOT_LOCK_SYNC, SLOT_LOCK_SYNC_CODEC);
 		PayloadTypeRegistry.playC2S().register(INSPECT_REQUEST, INSPECT_REQUEST_CODEC);
 		PayloadTypeRegistry.playS2C().register(INSPECT_DATA, INSPECT_DATA_CODEC);
+		PayloadTypeRegistry.playS2C().register(SHADOWED_SLOTS_SYNC, SHADOWED_SLOTS_SYNC_CODEC);
 
 		// Each receiver is bound to its handler class (one static handle() per packet).
 		ServerPlayNetworking.registerGlobalReceiver(OPEN_ENDER_CHEST, OpenEnderChestC2SPacket::handle);
@@ -571,6 +584,14 @@ public class ModNetworking {
 		@Override
 		public Id<? extends CustomPayload> getId() {
 			return SLOT_LOCK_SYNC;
+		}
+	}
+
+	/** Server-detected shadowed slot indices for the currently open screen. */
+	public record ShadowedSlotsSyncS2C(int syncId, List<Integer> slots, boolean cursorShadowed) implements CustomPayload {
+		@Override
+		public Id<? extends CustomPayload> getId() {
+			return SHADOWED_SLOTS_SYNC;
 		}
 	}
 
